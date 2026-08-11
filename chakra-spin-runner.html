@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Chakra Spin Runner — Independence Day Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --saffron:#FF9933;
+    --saffron-deep:#E56A1F;
+    --ivory:#FFF6E9;
+    --green:#0E7A34;
+    --green-deep:#0A5C27;
+    --navy:#122B5C;
+    --gold:#F2C14E;
+    --dusk-1:#170A12;
+    --dusk-2:#5C1F2E;
+    --dusk-3:#C25B2E;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:#0b0710;
+    font-family:'Poppins',sans-serif;
+    touch-action:none;
+    overscroll-behavior:none;
+  }
+  #stage{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background:#0b0710;
+  }
+  #frame{
+    position:relative;
+    width:100%; height:100%;
+    max-width:560px;
+    margin:0 auto;
+    background:#0b0710;
+    box-shadow:0 0 80px rgba(0,0,0,0.6);
+    overflow:hidden;
+  }
+  canvas{
+    display:block; width:100%; height:100%;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:16px 18px;
+    pointer-events:none;
+    z-index:5;
+  }
+  #scoreWrap{
+    font-family:'Baloo 2', sans-serif;
+    color:var(--ivory);
+  }
+  #scoreLabel{
+    font-size:11px; letter-spacing:3px; opacity:0.75; text-transform:uppercase;
+    font-family:'Poppins',sans-serif; font-weight:600;
+  }
+  #scoreVal{
+    font-size:34px; font-weight:800; line-height:1;
+    color:var(--gold);
+    text-shadow:0 2px 10px rgba(0,0,0,0.55);
+  }
+  #hiWrap{
+    font-family:'Poppins',sans-serif;
+    color:rgba(255,246,233,0.8);
+    font-size:12px; text-align:right; font-weight:600;
+    margin-top:4px;
+  }
+  #hearts{
+    display:flex; gap:6px; margin-top:6px; justify-content:flex-end;
+  }
+  .heart{
+    width:16px; height:16px;
+    transition:opacity .3s, transform .3s;
+  }
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    padding:32px 28px;
+    z-index:20;
+    background:radial-gradient(ellipse at 50% 30%, rgba(28,10,20,0.72), rgba(8,4,9,0.92) 70%);
+    backdrop-filter:blur(2px);
+  }
+  .hidden{ display:none !important; }
+
+  .badge{
+    font-family:'Poppins',sans-serif;
+    font-size:12px; letter-spacing:4px; font-weight:600;
+    color:var(--saffron);
+    text-transform:uppercase;
+    margin-bottom:10px;
+    opacity:0.9;
+  }
+  .title{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:44px;
+    line-height:1.02;
+    margin:0 0 6px 0;
+    background:linear-gradient(180deg, #FFE9A8 0%, var(--gold) 45%, var(--saffron-deep) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(242,193,78,0.25));
+  }
+  .subtitle{
+    color:rgba(255,246,233,0.82);
+    font-size:14px;
+    font-weight:500;
+    margin-bottom:26px;
+    max-width:280px;
+  }
+  .chakra-hero{ margin-bottom:8px; }
+
+  .btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:19px;
+    letter-spacing:0.5px;
+    color:#241000;
+    padding:15px 46px;
+    border:none;
+    border-radius:999px;
+    cursor:pointer;
+    background:linear-gradient(135deg, var(--saffron) 0%, var(--gold) 50%, var(--green) 130%);
+    box-shadow:0 10px 24px rgba(255,153,51,0.28), inset 0 1px 0 rgba(255,255,255,0.5);
+    transform:translateY(0);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{ transform:translateY(2px) scale(0.98); box-shadow:0 4px 12px rgba(255,153,51,0.25); }
+
+  .instructions{
+    display:flex; gap:22px; margin-top:26px;
+  }
+  .instr{
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    color:rgba(255,246,233,0.75);
+    font-size:11px; font-weight:500; max-width:90px;
+  }
+  .instr .ic{ font-size:22px; }
+
+  .final-score{
+    font-family:'Baloo 2', sans-serif;
+    font-size:64px; font-weight:800;
+    color:var(--gold);
+    line-height:1;
+    margin:6px 0 2px 0;
+    text-shadow:0 4px 20px rgba(242,193,78,0.3);
+  }
+  .final-label{
+    color:rgba(255,246,233,0.7); font-size:12px; letter-spacing:3px; text-transform:uppercase; font-weight:600;
+  }
+  .jaihind{
+    font-family:'Baloo 2', sans-serif;
+    color:var(--saffron);
+    font-size:16px; font-weight:700; letter-spacing:1px;
+    margin:14px 0 22px 0;
+  }
+
+  #flashText{
+    position:absolute; left:50%; top:38%;
+    transform:translate(-50%,-50%) scale(0.7);
+    font-family:'Baloo 2', sans-serif;
+    font-size:30px; font-weight:800;
+    color:var(--gold);
+    text-shadow:0 0 18px rgba(242,193,78,0.7), 0 2px 6px rgba(0,0,0,0.5);
+    opacity:0;
+    pointer-events:none;
+    z-index:15;
+    white-space:nowrap;
+  }
+
+  #topFade{
+    position:absolute; top:0; left:0; right:0; height:70px;
+    background:linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0));
+    z-index:4; pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <canvas id="game"></canvas>
+    <div id="topFade"></div>
+
+    <div id="hud">
+      <div id="scoreWrap">
+        <div id="scoreLabel">Distance</div>
+        <div id="scoreVal">0</div>
+      </div>
+      <div>
+        <div id="hiWrap">Best: <span id="hiVal">0</span></div>
+        <div id="hearts"></div>
+      </div>
+    </div>
+
+    <div id="flashText"></div>
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="overlay">
+      <div class="badge">15 August · Independence Day</div>
+      <svg class="chakra-hero" width="86" height="86" viewBox="0 0 100 100"></svg>
+      <h1 class="title">CHAKRA<br>SPIN RUNNER</h1>
+      <p class="subtitle">Race the tricolor sky toward India Gate. Switch lanes, leap the hurdles, and gather the flags of freedom.</p>
+      <button class="btn" id="startBtn">Run for Freedom</button>
+      <div class="instructions">
+        <div class="instr"><span class="ic">⇆</span>Swipe or ←→ to change lane</div>
+        <div class="instr"><span class="ic">⤒</span>Tap or Space to leap</div>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="overScreen" class="overlay hidden">
+      <div class="badge">Run Complete</div>
+      <div class="final-label">Distance Covered</div>
+      <div class="final-score" id="finalScore">0</div>
+      <div class="jaihind">🇮🇳 जय हिंद · Jai Hind</div>
+      <button class="btn" id="retryBtn">Run Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const frame = document.getElementById('frame');
+
+  let W, H, DPR;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    W = frame.clientWidth; H = frame.clientHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------------- Game constants ----------------
+  const LANES = 3;
+  let roadWidth, roadLeft, laneWidth, baseline;
+  function computeLayout(){
+    roadWidth = Math.min(W*0.66, 340);
+    roadLeft = (W - roadWidth)/2;
+    laneWidth = roadWidth/LANES;
+    baseline = H*0.80;
+  }
+  computeLayout();
+  window.addEventListener('resize', computeLayout);
+
+  function laneX(i){ return roadLeft + laneWidth*(i+0.5); }
+
+  // ---------------- State ----------------
+  const STATE = { START:'start', PLAY:'play', OVER:'over' };
+  let state = STATE.START;
+
+  let score = 0, hi = 0, lives = 3, invuln = 0;
+  let speed = 250;              // px/sec
+  let elapsed = 0;
+  let spawnTimer = 0, spawnInterval = 1.1;
+  let lastTime = 0;
+  let flashT = 0, flashMsg = '';
+
+  const player = { lane:1, y:0, jumpV:0, jumping:false, rot:0, squash:1 };
+
+  let obstacles = [];   // {lane,y,type:'block'|'hurdle'}
+  let flags = [];       // {lane,y,taken}
+  let particles = [];   // confetti
+
+  // ---------------- Input ----------------
+  let touchStartX=0, touchStartY=0, touchStartT=0, touching=false;
+
+  function switchLane(dir){
+    if(state!==STATE.PLAY) return;
+    player.lane = Math.max(0, Math.min(LANES-1, player.lane+dir));
+  }
+  function doJump(){
+    if(state!==STATE.PLAY) return;
+    if(!player.jumping){ player.jumping = true; player.jumpV = -560; }
+  }
+
+  window.addEventListener('keydown', (e)=>{
+    if(['ArrowLeft','a','A'].includes(e.key)) switchLane(-1);
+    else if(['ArrowRight','d','D'].includes(e.key)) switchLane(1);
+    else if(['ArrowUp','w','W',' '].includes(e.key)){ e.preventDefault(); doJump(); }
+    else if(e.key==='Enter'){
+      if(state===STATE.START) startGame();
+      else if(state===STATE.OVER) startGame();
+    }
+  });
+
+  frame.addEventListener('touchstart', (e)=>{
+    const t = e.changedTouches[0];
+    touchStartX=t.clientX; touchStartY=t.clientY; touchStartT=Date.now(); touching=true;
+  }, {passive:true});
+
+  frame.addEventListener('touchend', (e)=>{
+    if(!touching) return; touching=false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX-touchStartX, dy = t.clientY-touchStartY;
+    const dt = Date.now()-touchStartT;
+    const adx=Math.abs(dx), ady=Math.abs(dy);
+    if(adx>36 && adx>ady){ switchLane(dx>0?1:-1); }
+    else if(dy<-30 && ady>adx){ doJump(); }
+    else if(dt<300 && adx<24 && ady<24){ doJump(); }
+  }, {passive:true});
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+
+  // ---------------- Setup ----------------
+  function resetGame(){
+    score=0; lives=3; invuln=0; speed=250; elapsed=0;
+    spawnTimer=0; spawnInterval=1.1;
+    player.lane=1; player.jumping=false; player.jumpV=0; player.rot=0;
+    obstacles=[]; flags=[]; particles=[];
+    renderHearts();
+    document.getElementById('scoreVal').textContent = '0';
+  }
+  function startGame(){
+    resetGame();
+    state = STATE.PLAY;
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('overScreen').classList.add('hidden');
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function endGame(){
+    state = STATE.OVER;
+    hi = Math.max(hi, Math.floor(score));
+    document.getElementById('hiVal').textContent = hi;
+    document.getElementById('finalScore').textContent = Math.floor(score);
+    document.getElementById('overScreen').classList.remove('hidden');
+  }
+
+  function renderHearts(){
+    const wrap = document.getElementById('hearts');
+    wrap.innerHTML='';
+    const colors=['#FF9933','#FFF6E9','#0E7A34'];
+    for(let i=0;i<3;i++){
+      const s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      s.setAttribute('viewBox','0 0 32 29'); s.setAttribute('class','heart');
+      s.style.opacity = i<lives ? '1':'0.18';
+      s.innerHTML = `<path d="M16 28 C6 20 0 14 0 8.4 C0 3.6 4 0 8.4 0 C11.6 0 14.2 1.8 16 4.6 C17.8 1.8 20.4 0 23.6 0 C28 0 32 3.6 32 8.4 C32 14 26 20 16 28 Z" fill="${colors[i%3]}"/>`;
+      wrap.appendChild(s);
+    }
+  }
+
+  // ---------------- Spawning ----------------
+  function spawnRow(){
+    const roll = Math.random();
+    const lane = Math.floor(Math.random()*LANES);
+    if(roll < 0.5){
+      // one obstacle + collectibles in other lanes
+      const type = Math.random()<0.5 ? 'block':'hurdle';
+      obstacles.push({lane, y:-40, type});
+      for(let i=0;i<LANES;i++){
+        if(i!==lane && Math.random()<0.7) flags.push({lane:i, y:-40, taken:false, ph:Math.random()*Math.PI*2});
+      }
+    } else if(roll < 0.7){
+      // two obstacles, one safe lane
+      let lanes=[0,1,2]; lanes.splice(lane,1);
+      const l2 = lanes[Math.floor(Math.random()*lanes.length)];
+      obstacles.push({lane, y:-40, type: Math.random()<0.5?'block':'hurdle'});
+      obstacles.push({lane:l2, y:-40, type: Math.random()<0.5?'block':'hurdle'});
+    } else {
+      // flag row
+      for(let i=0;i<LANES;i++){
+        if(Math.random()<0.65) flags.push({lane:i, y:-40, taken:false, ph:Math.random()*Math.PI*2});
+      }
+    }
+  }
+
+  // ---------------- Update ----------------
+  function update(dt){
+    elapsed += dt;
+    speed = Math.min(560, 250 + elapsed*6);
+    score += speed*dt*0.05;
+    document.getElementById('scoreVal').textContent = Math.floor(score);
+
+    if(invuln>0) invuln -= dt;
+
+    // player jump physics
+    if(player.jumping){
+      player.jumpV += 1500*dt;
+      player.y = (player.y||0) + player.jumpV*dt;
+      if(player.y >= 0){ player.y=0; player.jumping=false; player.jumpV=0; }
+    }
+    player.rot += dt*(4 + speed*0.01);
+
+    // spawn
+    spawnTimer -= dt;
+    spawnInterval = Math.max(0.55, 1.15 - elapsed*0.012);
+    if(spawnTimer<=0){ spawnRow(); spawnTimer = spawnInterval; }
+
+    // move obstacles
+    for(const o of obstacles) o.y += speed*dt;
+    for(const f of flags) f.y += speed*dt;
+    obstacles = obstacles.filter(o=>o.y < H+60);
+    flags = flags.filter(f=>f.y < H+60);
+
+    // collisions
+    const playerY = baseline + (player.y||0);
+    const jumpHeight = -(player.y||0);
+    for(const o of obstacles){
+      if(o.hit) continue;
+      if(Math.abs(o.y-playerY) < 30 && o.lane===player.lane){
+        const avoided = (o.type==='hurdle' && jumpHeight>46);
+        if(!avoided && invuln<=0){
+          o.hit=true; lives--; invuln=1.1; renderHearts();
+          spawnBurst(laneX(player.lane), playerY, ['#ff5c5c','#ffb199'], 14);
+          if(lives<=0){ endGame(); }
+        }
+      }
+    }
+    for(const f of flags){
+      if(f.taken) continue;
+      if(Math.abs(f.y-playerY) < 34 && f.lane===player.lane){
+        f.taken=true; score += 10;
+        spawnBurst(laneX(f.lane), f.y, ['#FF9933','#FFF6E9','#0E7A34'], 10);
+      }
+    }
+
+    // milestone flash
+    const milestone = Math.floor(score/150);
+    if(milestone>0 && milestone!==player._lastMilestone){
+      player._lastMilestone = milestone;
+      triggerFlash(milestone%2===0 ? 'JAI HIND! 🇮🇳' : 'आज़ादी की उड़ान');
+    }
+
+    // particles
+    for(const p of particles){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=400*dt; p.life-=dt; }
+    particles = particles.filter(p=>p.life>0);
+
+    // flash text decay
+    if(flashT>0) flashT -= dt;
+  }
+
+  function spawnBurst(x,y,colors,n){
+    for(let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, sp = 60+Math.random()*160;
+      particles.push({x,y,vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-80, life:0.6+Math.random()*0.4, c:colors[i%colors.length], r:2+Math.random()*2.5});
+    }
+  }
+  function triggerFlash(msg){
+    flashMsg = msg; flashT = 1.2;
+    const el = document.getElementById('flashText');
+    el.textContent = msg;
+    el.style.transition='none';
+    el.style.opacity='0'; el.style.transform='translate(-50%,-50%) scale(0.6)';
+    requestAnimationFrame(()=>{
+      el.style.transition='opacity .25s ease, transform .5s cubic-bezier(.2,1.4,.4,1)';
+      el.style.opacity='1'; el.style.transform='translate(-50%,-50%) scale(1)';
+      setTimeout(()=>{ el.style.opacity='0'; }, 900);
+    });
+  }
+
+  // ---------------- Draw ----------------
+  function drawSky(){
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#170A12');
+    g.addColorStop(0.35,'#5C1F2E');
+    g.addColorStop(0.62,'#C25B2E');
+    g.addColorStop(0.78,'#F2A24E');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    // sun
+    const sunY = H*0.30, sunX = W*0.5, r = W*0.22;
+    const sg = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,r);
+    sg.addColorStop(0,'rgba(255,240,200,0.95)');
+    sg.addColorStop(0.5,'rgba(255,190,90,0.5)');
+    sg.addColorStop(1,'rgba(255,150,60,0)');
+    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(sunX,sunY,r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#FFE9BE';
+    ctx.beginPath(); ctx.arc(sunX,sunY,W*0.085,0,Math.PI*2); ctx.fill();
+
+    // tricolor thin sky bands (very subtle, top)
+    ctx.globalAlpha=0.10;
+    ctx.fillStyle='#FF9933'; ctx.fillRect(0,0,W,H*0.06);
+    ctx.fillStyle='#0E7A34'; ctx.fillRect(0,H*0.055,W,H*0.02);
+    ctx.globalAlpha=1;
+  }
+
+  function drawIndiaGate(){
+    const gy = H*0.50; // ground line for gate
+    const gx = W*0.5;
+    const scale = W*0.0021;
+    ctx.save();
+    ctx.translate(gx,gy);
+    ctx.scale(scale,scale);
+    ctx.fillStyle = 'rgba(20,10,14,0.86)';
+    // base
+    ctx.fillRect(-190,60,380,26);
+    // side piers
+    ctx.fillRect(-190,-170,55,230);
+    ctx.fillRect(135,-170,55,230);
+    // central arch block
+    ctx.fillRect(-95,-210,190,270);
+    // arch cut (sky colored) - use destination-out via clear trick: draw sky color instead
+    ctx.fillStyle = '#C25B2E';
+    ctx.beginPath();
+    ctx.moveTo(-58,60);
+    ctx.lineTo(-58,-70);
+    ctx.quadraticCurveTo(0,-150,58,-70);
+    ctx.lineTo(58,60);
+    ctx.closePath(); ctx.fill();
+    // top cornice detail
+    ctx.fillStyle='rgba(20,10,14,0.86)';
+    ctx.fillRect(-205,-210,410,22);
+    // small dome accents
+    ctx.beginPath(); ctx.arc(0,-232,16,Math.PI,0); ctx.fill();
+    // glow at arch top (illumination)
+    ctx.restore();
+
+    // ambient warm glow around gate
+    const glow = ctx.createRadialGradient(gx,gy-60,10,gx,gy-60,W*0.5);
+    glow.addColorStop(0,'rgba(255,196,120,0.18)');
+    glow.addColorStop(1,'rgba(255,196,120,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
+  }
+
+  function drawCitizens(){
+    const gy = H*0.565;
+    ctx.fillStyle = 'rgba(15,8,10,0.75)';
+    const positions = [-0.42,-0.34,-0.26, 0.27,0.35,0.43];
+    positions.forEach((p,i)=>{
+      const x = W*0.5 + p*W;
+      const bob = Math.sin(elapsed*4 + i)*2;
+      ctx.beginPath();
+      ctx.ellipse(x, gy+10+bob, 4.5, 12, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(x, gy-4+bob, 4.2, 0, Math.PI*2); ctx.fill();
+      // tiny raised flag arm
+      ctx.strokeStyle='rgba(15,8,10,0.75)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+ (i%2?4:-4), gy+2+bob); ctx.lineTo(x+(i%2?11:-11), gy-14+bob); ctx.stroke();
+      const flagColors = ['#FF9933','#FFF6E9','#0E7A34'];
+      ctx.fillStyle = flagColors[i%3];
+      ctx.fillRect(x+(i%2?11:-15), gy-18+bob, 7,5);
+      ctx.fillStyle='rgba(15,8,10,0.75)';
+    });
+  }
+
+  function drawRoad(){
+    // road trapezoid
+    const topY = H*0.58, topW = roadWidth*0.32, topX = W/2 - topW/2;
+    const botY = H*1.0;
+    const g = ctx.createLinearGradient(0,topY,0,botY);
+    g.addColorStop(0,'rgba(40,20,16,0.0)');
+    g.addColorStop(0.15,'rgba(38,20,22,0.85)');
+    g.addColorStop(1,'rgba(18,9,12,0.95)');
+    ctx.fillStyle=g;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(topX+topW, topY);
+    ctx.lineTo(roadLeft+roadWidth, botY);
+    ctx.lineTo(roadLeft, botY);
+    ctx.closePath(); ctx.fill();
+
+    // lane dividers scrolling
+    ctx.strokeStyle='rgba(255,246,233,0.22)';
+    ctx.lineWidth=2;
+    const scrollOffset = (elapsed*speed*0.9)%40;
+    for(let li=1; li<LANES; li++){
+      const topLX = topX + topW*(li/LANES);
+      const botLX = roadLeft + roadWidth*(li/LANES);
+      ctx.beginPath();
+      for(let t=0; t<=1; t+=0.001){}
+      // dashed
+      const steps=14;
+      for(let s=0;s<steps;s++){
+        const t0 = (s/steps) + scrollOffset/ (H-topY) /steps*0;
+        let ty0 = topY + (botY-topY)*(s/steps);
+        let ty1 = topY + (botY-topY)*((s+0.55)/steps);
+        if((s + Math.floor(scrollOffset))%2===0) continue;
+        const lerp=(a,b,t)=>a+(b-a)*t;
+        const fT0=(ty0-topY)/(botY-topY), fT1=(ty1-topY)/(botY-topY);
+        const x0=lerp(topLX,botLX,fT0), x1=lerp(topLX,botLX,fT1);
+        ctx.beginPath(); ctx.moveTo(x0,ty0); ctx.lineTo(x1,ty1); ctx.stroke();
+      }
+    }
+    // road edge tricolor ribbon
+    ctx.lineWidth=4;
+    ctx.strokeStyle='#FF9933';
+    ctx.beginPath(); ctx.moveTo(topX,topY); ctx.lineTo(roadLeft,botY); ctx.stroke();
+    ctx.strokeStyle='#0E7A34';
+    ctx.beginPath(); ctx.moveTo(topX+topW,topY); ctx.lineTo(roadLeft+roadWidth,botY); ctx.stroke();
+  }
+
+  function laneScreenX(lane, y){
+    const topY = H*0.58, topW = roadWidth*0.32, topX = W/2 - topW/2;
+    const botY = H*1.0;
+    const t = Math.max(0, Math.min(1, (y-topY)/(botY-topY)));
+    const topLX = topX + topW*((lane+0.5)/LANES);
+    const botLX = roadLeft + roadWidth*((lane+0.5)/LANES);
+    return topLX + (botLX-topLX)*t;
+  }
+  function laneScreenScale(y){
+    const topY=H*0.58, botY=H*1.0;
+    const t = Math.max(0, Math.min(1,(y-topY)/(botY-topY)));
+    return 0.35 + t*0.85;
+  }
+
+  function drawObstacle(o){
+    const x = laneScreenX(o.lane,o.y);
+    const s = laneScreenScale(o.y);
+    ctx.save(); ctx.translate(x,o.y); ctx.scale(s,s);
+    if(o.type==='block'){
+      ctx.fillStyle='#1a1a1a';
+      ctx.fillRect(-30,-34,60,34);
+      const stripes=['#FF9933','#FFF6E9','#0E7A34'];
+      for(let i=0;i<3;i++){ ctx.fillStyle=stripes[i]; ctx.fillRect(-28+i*20,-30,16,26); }
+      ctx.strokeStyle='#000'; ctx.lineWidth=2; ctx.strokeRect(-30,-34,60,34);
+    } else {
+      // hurdle: low spinning spoked bar
+      ctx.strokeStyle='#F2C14E'; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.moveTo(-30,-4); ctx.lineTo(30,-4); ctx.stroke();
+      ctx.fillStyle='#122B5C';
+      ctx.beginPath(); ctx.arc(-30,-4,7,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(30,-4,7,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFlag(f){
+    const x = laneScreenX(f.lane,f.y);
+    const s = laneScreenScale(f.y);
+    if(f.taken) return;
+    ctx.save(); ctx.translate(x,f.y - Math.sin(elapsed*6+f.ph)*4); ctx.scale(s,s);
+    ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(0,10); ctx.lineTo(0,-16); ctx.stroke();
+    const wave = Math.sin(elapsed*8+f.ph)*2;
+    ctx.fillStyle='#FF9933'; ctx.fillRect(0,-16,16+wave,4);
+    ctx.fillStyle='#FFF6E9'; ctx.fillRect(0,-12,16+wave,4);
+    ctx.fillStyle='#0E7A34'; ctx.fillRect(0,-8,16+wave,4);
+    ctx.fillStyle='#122B5C';
+    ctx.beginPath(); ctx.arc(4+wave/2,-10,1.6,0,Math.PI*2); ctx.fill();
+    // glow
+    ctx.restore();
+  }
+
+  function drawChakra(x,y,r,rot,glowAlpha){
+    ctx.save();
+    ctx.translate(x,y);
+    // glow
+    const g = ctx.createRadialGradient(0,0,r*0.2,0,0,r*2.1);
+    g.addColorStop(0,`rgba(242,193,78,${0.45*glowAlpha})`);
+    g.addColorStop(1,'rgba(242,193,78,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r*2.1,0,Math.PI*2); ctx.fill();
+
+    ctx.rotate(rot);
+    // outer rim
+    ctx.strokeStyle='#F2C14E'; ctx.lineWidth=r*0.14;
+    ctx.beginPath(); ctx.arc(0,0,r*0.86,0,Math.PI*2); ctx.stroke();
+    // inner fill
+    ctx.fillStyle='#122B5C';
+    ctx.beginPath(); ctx.arc(0,0,r*0.78,0,Math.PI*2); ctx.fill();
+    // spokes
+    ctx.strokeStyle='#F2C14E'; ctx.lineWidth=r*0.075;
+    for(let i=0;i<24;i++){
+      const a = (i/24)*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*r*0.14, Math.sin(a)*r*0.14);
+      ctx.lineTo(Math.cos(a)*r*0.74, Math.sin(a)*r*0.74);
+      ctx.stroke();
+    }
+    // hub
+    ctx.fillStyle='#F2C14E';
+    ctx.beginPath(); ctx.arc(0,0,r*0.16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#122B5C';
+    ctx.beginPath(); ctx.arc(0,0,r*0.07,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPlayer(){
+    const x = laneX(player.lane);
+    const y = baseline + (player.y||0);
+    const r = 24;
+    const flick = invuln>0 && Math.floor(elapsed*14)%2===0;
+    // shadow
+    const jumpH = -(player.y||0);
+    const shrink = Math.max(0.4, 1 - jumpH/220);
+    ctx.save();
+    ctx.globalAlpha = flick?0.35:0.28;
+    ctx.fillStyle='#000';
+    ctx.beginPath(); ctx.ellipse(x, baseline+8, 22*shrink, 7*shrink, 0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    if(flick) ctx.globalAlpha=0.4;
+    drawChakra(x,y,r,player.rot,1);
+    ctx.globalAlpha=1;
+
+    // tricolor trail streaks beneath when grounded & moving
+    if(!player.jumping){
+      const streakA = 0.25+0.15*Math.sin(elapsed*20);
+      ctx.strokeStyle=`rgba(255,153,51,${streakA})`;
+      ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(x-16,y+18); ctx.lineTo(x-30,y+30); ctx.stroke();
+      ctx.strokeStyle=`rgba(14,122,52,${streakA})`;
+      ctx.beginPath(); ctx.moveTo(x+16,y+18); ctx.lineTo(x+30,y+30); ctx.stroke();
+    }
+  }
+
+  function drawParticles(){
+    for(const p of particles){
+      ctx.globalAlpha = Math.max(0,p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  function draw(){
+    drawSky();
+    drawIndiaGate();
+    drawCitizens();
+    drawRoad();
+
+    const sorted = [...obstacles, ...flags].sort((a,b)=>a.y-b.y);
+    for(const item of sorted){
+      if(item.type) drawObstacle(item); else drawFlag(item);
+    }
+    drawPlayer();
+    drawParticles();
+
+    // vignette
+    const vg = ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.75);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(0,0,0,0.38)');
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  }
+
+  // idle hero chakra on start screen (small svg replaced by canvas overlay not needed; draw via requestAnimationFrame while on start)
+  function loop(t){
+    const dt = Math.min(0.033,(t-lastTime)/1000);
+    lastTime = t;
+    if(state===STATE.PLAY){
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    } else if(state===STATE.OVER){
+      draw();
+    }
+  }
+
+  // start-screen ambient background
+  function idleDraw(t){
+    if(state===STATE.START){
+      elapsed += 0.016;
+      draw();
+      requestAnimationFrame(idleDraw);
+    }
+  }
+  requestAnimationFrame(idleDraw);
+
+})();
+</script>
+</body>
+</html>
